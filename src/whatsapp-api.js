@@ -181,12 +181,9 @@
 
   // ------------------------------------------------------------ subida del audio
   function toB64(v) {
-    if (v == null) return v;
-    if (typeof v === "string") return v;
-    const bytes = v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer || v);
-    let s = "";
-    for (const b of bytes) s += String.fromCharCode(b);
-    return btoa(s);
+    if (v == null || typeof v === "string") return v;
+    const bytes = v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer || v, v.byteOffset || 0, v.byteLength ?? v.length);
+    return WAAS._internals.bytesToBase64(bytes);
   }
   function b64Len(s) { try { return atob(s).length; } catch (e) { return -1; } }
 

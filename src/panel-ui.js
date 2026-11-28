@@ -622,15 +622,21 @@
       const renderGrid = () => {
         if (!grid || !f.an) { gridWrap.style.display = "none"; return; }
         gridWrap.style.display = "";
-        gridTbl.textContent = "";
-        const sides = WAAS.limits.SIDES.filter((s) => f.an.cells.some((c) => c.side === s && c.estado !== "fuera"));
-        const fpsList = WAAS.limits.FPS_LIST.filter((fps) => f.an.cells.some((c) => c.fps === fps && c.estado !== "fuera"));
-        gridTbl.append(h("thead", null, h("tr", null, h("th"), ...fpsList.map((fps) => h("th", null, String(fps))))));
+        const cellMap = new Map();
+        const activeSides = new Set();
+        const activeFps = new Set();
+        for (const c of f.an.cells) {
+          cellMap.set(c.side + "|" + c.fps, c);
+          if (c.estado !== "fuera") { activeSides.add(c.side); activeFps.add(c.fps); }
+        }
+        const sides = WAAS.limits.SIDES.filter((s) => activeSides.has(s));
+        const fpsList = WAAS.limits.FPS_LIST.filter((fps) => activeFps.has(fps));
+        const thead = h("thead", null, h("tr", null, h("th"), ...fpsList.map((fps) => h("th", null, String(fps)))));
         const tbody = h("tbody");
         for (const side of sides) {
           const row = h("tr", null, h("th", { class: "side" }, `${side} px`));
           for (const fps of fpsList) {
-            const c = f.an.cells.find((x) => x.side === side && x.fps === fps) || { estado: "fuera" };
+            const c = cellMap.get(side + "|" + fps) || { estado: "fuera" };
             const isAuto = f.an.auto && f.an.auto.side === side && f.an.auto.fps === fps;
             const isSel = f.sel && f.sel.side === side && f.sel.fps === fps;
             const canPick = c.estado === "ok" || c.estado === "baja";
@@ -638,18 +644,17 @@
             const title = c.estado === "fuera" ? T("fmt.cellNa")
               : c.estado === "no" ? T("fmt.cellNo", { size: fmtB(c.estMin) })
               : c.estado === "baja" ? T("fmt.cellLow", { size: fmtB(c.est) }) : "";
-            const btn = h("button", {
+            row.append(h("td", null, h("button", {
               class: c.estado + (isSel ? " sel" : ""),
               title,
               disabled: G.busy || !canPick,
               onclick: () => { if (!G.busy && canPick) { f.sel = { side, fps }; api.onUpdate(); } },
-            }, txt);
-            row.append(h("td", null, btn));
+            }, txt)));
           }
           tbody.append(row);
         }
-        gridTbl.append(tbody);
-        const selCell = f.sel && f.an.cells.find((x) => x.side === f.sel.side && x.fps === f.sel.fps);
+        gridTbl.replaceChildren(thead, tbody);
+        const selCell = f.sel && cellMap.get(f.sel.side + "|" + f.sel.fps);
         chosenLbl.textContent = selCell
           ? T("fmt.chosen", { side: selCell.side, fps: selCell.fps, size: fmtB(selCell.est), low: selCell.estado === "baja" ? T("fmt.chosenLow") : "" })
           : "";

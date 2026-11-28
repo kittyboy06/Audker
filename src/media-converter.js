@@ -421,23 +421,21 @@
     return { payload, hasAlpha };
   }
 
-  function buildAnimatedWebp(frames, exif, side = SIDE) {
-    // frames: [{payload, hasAlpha, durationMs}]
-    const anyAlpha = frames.some((f) => f.hasAlpha);
+  function bytesToBase64(bytes) {
+    const CHUNK = 0x8000;
+    const parts = [];
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK)));
+    }
+    return btoa(parts.join(""));
+  }
+
+  function buildWebpContainer(vp8xFlags, chunks, exif, side = SIDE) {
     const vp8x = new Uint8Array(10);
-    vp8x[0] = 0x02 | (anyAlpha ? 0x10 : 0) | (exif ? 0x08 : 0); // animación, alfa, EXIF
+    vp8x[0] = vp8xFlags | (exif ? 0x08 : 0);
     u24(vp8x, 4, side - 1);
     u24(vp8x, 7, side - 1);
-    const anim = new Uint8Array(6); // color de fondo 0 (transparente), bucle infinito
-    const parts = [chunk("VP8X", vp8x), chunk("ANIM", anim)];
-    for (const f of frames) {
-      const hdr = new Uint8Array(16);
-      u24(hdr, 0, 0); u24(hdr, 3, 0);
-      u24(hdr, 6, side - 1); u24(hdr, 9, side - 1);
-      u24(hdr, 12, Math.max(1, Math.min(0xffffff, f.durationMs)));
-      hdr[15] = 0x02; // sin mezcla (cada cuadro reemplaza al anterior), sin descarte
-      parts.push(chunk("ANMF", concat([hdr, f.payload])));
-    }
+    const parts = [chunk("VP8X", vp8x), ...chunks];
     if (exif) parts.push(chunk("EXIF", exif));
     const body = concat(parts);
     const riff = new Uint8Array(12);
@@ -447,18 +445,25 @@
     return concat([riff, body]);
   }
 
+  function buildAnimatedWebp(frames, exif, side = SIDE) {
+    // frames: [{payload, hasAlpha, durationMs}]
+    const anyAlpha = frames.some((f) => f.hasAlpha);
+    const anim = new Uint8Array(6); // color de fondo 0 (transparente), bucle infinito
+    const anmfChunks = [chunk("ANIM", anim)];
+    for (const f of frames) {
+      const hdr = new Uint8Array(16);
+      u24(hdr, 0, 0); u24(hdr, 3, 0);
+      u24(hdr, 6, side - 1); u24(hdr, 9, side - 1);
+      u24(hdr, 12, Math.max(1, Math.min(0xffffff, f.durationMs)));
+      hdr[15] = 0x02; // sin mezcla (cada cuadro reemplaza al anterior), sin descarte
+      anmfChunks.push(chunk("ANMF", concat([hdr, f.payload])));
+    }
+    return buildWebpContainer(0x02 | (anyAlpha ? 0x10 : 0), anmfChunks, exif, side);
+  }
+
   // WebP fijo (un solo cuadro, sin animación) con los metadatos de WhatsApp.
   function buildStillWebp(frame, exif, side = SIDE) {
-    const vp8x = new Uint8Array(10);
-    vp8x[0] = (frame.hasAlpha ? 0x10 : 0) | (exif ? 0x08 : 0);
-    u24(vp8x, 4, side - 1);
-    u24(vp8x, 7, side - 1);
-    const body = concat([chunk("VP8X", vp8x), frame.payload].concat(exif ? [chunk("EXIF", exif)] : []));
-    const riff = new Uint8Array(12);
-    riff.set(te.encode("RIFF"), 0);
-    new DataView(riff.buffer).setUint32(4, 4 + body.length, true);
-    riff.set(te.encode("WEBP"), 8);
-    return concat([riff, body]);
+    return buildWebpContainer(frame.hasAlpha ? 0x10 : 0, [frame.payload], exif, side);
   }
 
   function exifWhatsApp(meta) {
@@ -480,7 +485,16 @@
 
   function sameBytes(a, b) {
     if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    const len = a.length;
+    if (len >= 16 && (a.byteOffset & 3) === 0 && (b.byteOffset & 3) === 0) {
+      const n4 = len >> 2;
+      const ua = new Uint32Array(a.buffer, a.byteOffset, n4);
+      const ub = new Uint32Array(b.buffer, b.byteOffset, n4);
+      for (let i = 0; i < n4; i++) if (ua[i] !== ub[i]) return false;
+      for (let i = n4 << 2; i < len; i++) if (a[i] !== b[i]) return false;
+      return true;
+    }
+    for (let i = 0; i < len; i++) if (a[i] !== b[i]) return false;
     return true;
   }
 
@@ -739,10 +753,7 @@
   }
 
   async function sha256b64(bytes) {
-    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-    let s = "";
-    for (const b of h) s += String.fromCharCode(b);
-    return btoa(s);
+    return bytesToBase64(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
   }
 
   async function verifyOgg(bytes) {
@@ -987,5 +998,5 @@
   WAAS.create = create;
   WAAS.release = release;
   WAAS.limits = { SIDE, MAX_STICKER_BYTES, MAX_AUDIO_BYTES, SIDES, FPS_LIST };
-  WAAS._internals = { buildOggOpus, buildAnimatedWebp, buildStillWebp, fitTimeline, exifWhatsApp, readChunks, plan, sha256b64, score };
+  WAAS._internals = { buildOggOpus, buildAnimatedWebp, buildStillWebp, fitTimeline, exifWhatsApp, readChunks, plan, sha256b64, bytesToBase64, score };
 })();

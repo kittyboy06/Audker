@@ -14,19 +14,24 @@ $("clear").textContent = T("log.clear");
 
 function render() {
   const box = $("log");
-  box.textContent = "";
+  const frag = document.createDocumentFragment();
   const list = (onlyErrors ? entries.filter((e) => e.level !== "info") : entries).slice(-2000);
   for (const e of list) {
     const div = document.createElement("div");
     div.className = e.level === "error" ? "e" : e.level === "warn" ? "w" : "";
     div.textContent = `${e.ts.replace("T", " ").slice(0, 19)} [${e.level}] ${e.event}${e.data != null ? " " + JSON.stringify(e.data) : ""}`;
-    box.append(div);
+    frag.append(div);
   }
+  box.replaceChildren(frag);
   box.scrollTop = box.scrollHeight;
-  const errs = entries.filter((e) => e.level === "error").length;
-  const warns = entries.filter((e) => e.level === "warn").length;
-  const sessions = new Set(entries.map((e) => e.session)).size;
-  $("summary").textContent = T("log.summary", { total: entries.length, errs, warns, sessions });
+  let errs = 0, warns = 0;
+  const sessions = new Set();
+  for (const e of entries) {
+    if (e.level === "error") errs++;
+    else if (e.level === "warn") warns++;
+    sessions.add(e.session);
+  }
+  $("summary").textContent = T("log.summary", { total: entries.length, errs, warns, sessions: sessions.size });
 }
 
 function load() {
@@ -39,9 +44,11 @@ function load() {
 $("dl").addEventListener("click", () => {
   const content = JSON.stringify({ exported: new Date().toISOString(), version: chrome.runtime.getManifest().version, ua: navigator.userAgent, entries }, null, 1);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([content], { type: "application/json" }));
+  const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
+  a.href = url;
   a.download = "audker-log-" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".json";
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 });
 $("copy").addEventListener("click", async () => {
   await navigator.clipboard.writeText(JSON.stringify(entries, null, 1));
