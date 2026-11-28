@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Audker",
-  "version": "0.1",
+  "version": "0.2",
   "author": "Kittyboy06",
   "description": "Create stickers with sound from a video, image, or GIF and send them from WhatsApp Web. Unofficial extension.",
   "icons": {

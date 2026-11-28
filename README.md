@@ -4,7 +4,7 @@
 
 Audker is an unofficial Manifest V3 Chromium extension for **WhatsApp Web** (`https://web.whatsapp.com`) that converts videos, images, and animated GIFs/WebPs/APNGs with audio into WhatsApp-compatible sound stickers — **100% locally in your browser** with zero external servers.
 
-- **Version:** `0.1`
+- **Version:** `0.2`
 - **Author:** Kittyboy06
 - **Repository:** https://github.com/kittyboy06/Audker
 
