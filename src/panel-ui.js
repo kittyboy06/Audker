@@ -82,16 +82,6 @@
   .seg button { border: none; padding: 5px 12px; background: var(--bg); color: var(--fg); font-size: 12.5px; }
   .seg button.on { background: var(--accent); color: var(--accent-fg); }
   .summary { background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 13px; }
-  table.grid { border-collapse: separate; border-spacing: 3px; margin: 8px 0; font-size: 11.5px; }
-  table.grid th { color: var(--muted); font-weight: 600; padding: 2px 4px; text-align: center; }
-  table.grid th.side { text-align: right; }
-  table.grid td button { width: 52px; padding: 5px 0; border-radius: 6px; border: 1px solid transparent; font-size: 11.5px; background: transparent; color: var(--no); }
-  table.grid td button.ok { background: var(--ok-bg); color: var(--fg); }
-  table.grid td button.baja { background: var(--warn-bg); color: var(--fg); }
-  table.grid td button.no, table.grid td button.fuera { cursor: default; opacity: .6; }
-  table.grid td button.sel { border-color: var(--fg); font-weight: 700; }
-  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
   .stale { color: var(--warn); font-size: 12.5px; font-weight: 600; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
   .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
@@ -602,14 +592,7 @@
       // Barra propia del cálculo (la de "Crear y enviar" es solo para crear).
       const calcBarIn = h("div");
       const calcBar = h("div", { class: "bar", style: "display:none" }, calcBarIn);
-      const gridTbl = h("table", { class: "grid" });
-      const legend = h("div", { class: "legend" },
-        h("span", null, h("i", { style: "background:var(--ok-bg)" }), tr(h("span"), "textContent", "fmt.legendOk")),
-        h("span", null, h("i", { style: "background:var(--warn-bg)" }), tr(h("span"), "textContent", "fmt.legendLow")),
-        h("span", null, tr(h("span"), "textContent", "fmt.legendNo")),
-        h("span", null, tr(h("span"), "textContent", "fmt.legendRec")));
-      const chosenLbl = h("div", { class: "muted", style: "margin-top:6px" });
-      const gridWrap = h("div", { style: "display:none" }, gridTbl, legend, chosenLbl);
+      const chosenLbl = h("div", { class: "summary", style: "display:none" });
       const syncNum = h("input", { type: "number", min: 0, max: 1000, step: 10, value: store.get("waas-compensacion-ms", 0) });
       syncNum.addEventListener("change", () => { store.set("waas-compensacion-ms", +syncNum.value || 0); api.onUpdate(); });
       const stillChk = h("input", { type: "checkbox", onchange: () => api.onUpdate() });
@@ -637,54 +620,21 @@
         return JSON.stringify([key(), fileId(p.audio.file), +p.audio.start.toFixed(3), +p.audio.dur.toFixed(3), p.fit, f.sel, api.options()]);
       };
       const fresh = () => !!f.an && f.anKey === key();
-      const renderGrid = () => {
-        if (!grid || !f.an) { gridWrap.style.display = "none"; return; }
-        gridWrap.style.display = "";
-        const cellMap = new Map();
-        const activeSides = new Set();
-        const activeFps = new Set();
-        for (const c of f.an.cells) {
-          cellMap.set(c.side + "|" + c.fps, c);
-          if (c.estado !== "fuera") { activeSides.add(c.side); activeFps.add(c.fps); }
-        }
-        const sides = WAAS.limits.SIDES.filter((s) => activeSides.has(s));
-        const fpsList = WAAS.limits.FPS_LIST.filter((fps) => activeFps.has(fps));
-        const thead = h("thead", null, h("tr", null, h("th"), ...fpsList.map((fps) => h("th", null, String(fps)))));
-        const tbody = h("tbody");
-        for (const side of sides) {
-          const row = h("tr", null, h("th", { class: "side" }, `${side} px`));
-          for (const fps of fpsList) {
-            const c = cellMap.get(side + "|" + fps) || { estado: "fuera" };
-            const isAuto = f.an.auto && f.an.auto.side === side && f.an.auto.fps === fps;
-            const isSel = f.sel && f.sel.side === side && f.sel.fps === fps;
-            const canPick = c.estado === "ok" || c.estado === "baja";
-            const txt = c.estado === "fuera" ? "—" : c.estado === "no" ? "✕" : (isAuto ? "★ " : "") + Math.round(c.est / 1000);
-            const title = c.estado === "fuera" ? T("fmt.cellNa")
-              : c.estado === "no" ? T("fmt.cellNo", { size: fmtB(c.estMin) })
-              : c.estado === "baja" ? T("fmt.cellLow", { size: fmtB(c.est) }) : "";
-            row.append(h("td", null, h("button", {
-              class: c.estado + (isSel ? " sel" : ""),
-              title,
-              disabled: G.busy || !canPick,
-              onclick: () => { if (!G.busy && canPick) { f.sel = { side, fps }; api.onUpdate(); } },
-            }, txt)));
-          }
-          tbody.append(row);
-        }
-        gridTbl.replaceChildren(thead, tbody);
-        const selCell = f.sel && cellMap.get(f.sel.side + "|" + f.sel.fps);
-        chosenLbl.textContent = selCell
-          ? T("fmt.chosen", { side: selCell.side, fps: selCell.fps, size: fmtB(selCell.est), low: selCell.estado === "baja" ? T("fmt.chosenLow") : "" })
-          : "";
+      const renderChosen = () => {
+        if (!grid || !f.an || !f.sel) { chosenLbl.style.display = "none"; return; }
+        const selCell = f.an.cells.find((x) => x.side === f.sel.side && x.fps === f.sel.fps);
+        if (!selCell) { chosenLbl.style.display = "none"; return; }
+        chosenLbl.style.display = "";
+        chosenLbl.textContent = T("fmt.chosen", { side: selCell.side, fps: selCell.fps, size: fmtB(selCell.est), low: selCell.estado === "baja" ? T("fmt.chosenLow") : "" });
       };
-      const reset = () => { if (f.an) WAAS.release(f.an); f.an = null; f.sel = null; calcState = "hint"; calcInfo.textContent = T("fmt.calcHint"); renderGrid(); };
+      const reset = () => { if (f.an) WAAS.release(f.an); f.an = null; f.sel = null; calcState = "hint"; calcInfo.textContent = T("fmt.calcHint"); renderChosen(); };
       calcInfo.textContent = T("fmt.calcHint");
 
       onLang(() => {
         if (calcState === "hint") calcInfo.textContent = T("fmt.calcHint");
         else if (calcState === "ready" && f.an) calcInfo.textContent = f.sel ? T("fmt.ready", { sec: (f.an.ms / 1000).toFixed(1) }) : T("fmt.noneFits");
         else if (calcState === "cancelled") calcInfo.textContent = T("fmt.cancelled");
-        renderGrid();
+        renderChosen();
       });
 
       segAjustar.addEventListener("click", () => { f.mode = "ajustar"; api.onUpdate(); });
@@ -714,7 +664,7 @@
       });
 
       const body = [...extras, h("div", { class: "row" }, tr(h("span"), "textContent", "fmt.frame"), h("span", { class: "seg" }, segAjustar, segRecortar))];
-      if (grid) body.push(h("div", { class: "row" }, calcBtn, calcInfo), calcBar, staleLbl, gridWrap);
+      if (grid) body.push(h("div", { class: "row" }, calcBtn, calcInfo), calcBar, staleLbl, chosenLbl);
       if (advanced) body.push(advanced);
 
       const api = {
@@ -729,7 +679,7 @@
           segAjustar.disabled = segRecortar.disabled = G.busy;
           segAjustar.classList.toggle("on", f.mode === "ajustar");
           segRecortar.classList.toggle("on", f.mode === "recortar");
-          renderGrid();
+          renderChosen();
         },
         // ¿Se puede crear ya? Con tabla hace falta haber calculado y elegido una casilla.
         get ready() { return grid ? fresh() && !!f.sel : !!getParams(); },
