@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="icons/icon-128.png" alt="Audker logo" width="96" />
+</p>
+
 # Audker
 
 **Create WhatsApp stickers with sound locally in your browser.**
