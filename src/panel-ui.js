@@ -11,60 +11,78 @@
   const CSS = `
   :host { all: initial; }
   * { box-sizing: border-box; font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
-  .overlay { position: fixed; top: 12px; right: 14px; z-index: 2147483001; pointer-events: none; }
-  .panel { --bg:#ffffff; --fg:#111b21; --muted:#667781; --card:#f0f2f5; --line:#d1d7db; --accent:#00a884; --accent-fg:#fff;
-           --ok:#25d366; --ok-bg:rgba(37,211,102,.18); --warn:#d29a00; --warn-bg:rgba(240,180,0,.2); --no:#8696a0; --err:#d13b3b;
-           pointer-events: auto; width: min(460px, calc(100vw - 28px)); max-height: calc(100vh - 28px); overflow: auto; background: var(--bg); color: var(--fg);
-           border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 10px 36px rgba(0,0,0,.45); font-size: 14px; }
-  .panel.dark { --bg:#111b21; --fg:#e9edef; --muted:#8696a0; --card:#202c33; --line:#2a3942; --ok-bg:rgba(37,211,102,.22); --warn-bg:rgba(240,180,0,.22); }
-  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-  header .muted { margin-top: 4px; }
-  h2 { margin: 0; font-size: 19px; }
+  .overlay { position: fixed; inset: 0; z-index: 2147483001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(6, 12, 16, .62); backdrop-filter: blur(4px); }
+  .panel { --bg:#eef5f0; --sidebar:#e2ede6; --fg:#0f1f17; --muted:#4b6356; --card:#ffffff; --line:#c7d9ce; --accent:#16a34a; --accent-soft:rgba(22,163,74,.14); --accent-fg:#ffffff;
+           --ok:#16a34a; --ok-bg:rgba(22,163,74,.16); --warn:#b45309; --warn-bg:rgba(245,158,11,.2); --no:#64748b; --err:#dc2626;
+           width: min(840px, calc(100vw - 32px)); height: min(640px, calc(100vh - 32px)); display: grid; grid-template-columns: 224px 1fr; overflow: hidden;
+           background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.45); font-size: 14px; }
+  .panel.dark { --bg:#0c1216; --sidebar:#111a20; --fg:#e6f0eb; --muted:#849aa6; --card:#172229; --line:#24343f; --accent:#22c55e; --accent-soft:rgba(34,197,94,.16); --accent-fg:#052e16;
+                --ok-bg:rgba(34,197,94,.2); --warn:#f59e0b; --warn-bg:rgba(245,158,11,.2); --err:#f87171; }
+  .sidebar { background: var(--sidebar); border-right: 1px solid var(--line); padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .brand h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; color: var(--accent); }
+  .brand .muted { margin-top: 3px; font-size: 11px; line-height: 1.35; }
+  .tabs { display: flex; flex-direction: column; gap: 4px; }
+  .tabs button { text-align: left; border: 1px solid transparent; background: transparent; color: var(--muted); padding: 9px 11px; font-size: 13px; font-weight: 600; border-radius: 10px; transition: background .15s, color .15s; }
+  .tabs button:hover:not(:disabled) { background: var(--accent-soft); color: var(--fg); }
+  .tabs button.on { background: var(--accent); color: var(--accent-fg); }
+  .stepper { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .stepper button { display: flex; align-items: center; gap: 8px; border: none; background: transparent; color: var(--muted); padding: 6px 8px; border-radius: 8px; font-size: 12.5px; text-align: left; }
+  .stepper button.cur { background: var(--card); color: var(--fg); font-weight: 600; border: 1px solid var(--line); }
+  .stepper button .dot { width: 20px; height: 20px; border-radius: 6px; background: var(--line); color: var(--fg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; }
+  .stepper button.cur .dot { background: var(--accent); color: var(--accent-fg); }
+  .sb-tools { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
+  .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .ws-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 20px 12px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .ws-head h3 { margin: 0; font-size: 16px; }
+  .ws-head .tabdesc { margin: 3px 0 0; }
+  .ws-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+  .ws-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--card); }
+  @media (max-width: 680px) {
+    .panel { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: min(92vh, 720px); }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--line); padding: 12px 14px; gap: 8px; }
+    .tabs { flex-direction: row; flex-wrap: wrap; }
+    .stepper, .sb-tools { display: none; }
+  }
   .muted { color: var(--muted); font-size: 12px; }
-  .hdr-r { display: flex; align-items: center; gap: 8px; flex: none; }
   .note { color: var(--warn); font-size: 12.5px; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 6px 0 4px; }
-  .tabs button { border: none; background: none; color: var(--muted); padding: 8px 12px; font-size: 13.5px; font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
-  .tabs button.on { color: var(--fg); border-bottom-color: var(--accent); }
-  .tabdesc { margin: 6px 2px 0; }
-  .step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-  section { background: var(--card); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
   section.off { opacity: .45; pointer-events: none; }
-  h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-  h3 .n { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); align-items: center; justify-content: center; font-size: 12px; }
+  section > h3 { margin: 0 0 12px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+  section > h3 .n { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--accent-fg); align-items: center; justify-content: center; font-size: 12px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
   .grow { flex: 1; }
   button { font: inherit; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
-  .act { padding: 8px 16px; border-radius: 18px; border: none; background: var(--accent); color: var(--accent-fg); font-weight: 600; }
-  .sec { padding: 5px 11px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 12.5px; }
+  .act { padding: 8px 16px; border-radius: 10px; border: none; background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+  .sec { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 12.5px; }
   .icon { width: 28px; padding: 4px 0; text-align: center; }
-  .close { background: none; border: none; font-size: 22px; color: var(--muted); line-height: 1; }
-  input[type=text] { width: 200px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
+  .close { background: none; border: none; font-size: 22px; color: var(--muted); line-height: 1; padding: 2px 6px; border-radius: 8px; }
+  .close:hover { background: var(--accent-soft); color: var(--fg); }
+  input[type=text] { width: 200px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
   .meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin: 4px 0 10px; }
-  input[type=number] { width: 78px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
-  select { padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; max-width: 100%; }
+  input[type=number] { width: 78px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
+  select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; max-width: 100%; }
   label.chk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
-  video { display: block; width: 100%; max-height: 260px; background: #000; border-radius: 8px; }
-  .vstage { position: relative; background: #000; border-radius: 8px; overflow: hidden; }
+  video { display: block; width: 100%; max-height: 250px; background: #000; border-radius: 10px; }
+  .vstage { position: relative; background: #000; border-radius: 10px; overflow: hidden; }
   .crop-layer { position: absolute; pointer-events: none; overflow: hidden; }
   .crop-box { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,.55); cursor: move; pointer-events: auto; touch-action: none; }
   .crop-h { position: absolute; width: 10px; height: 10px; background: var(--accent); border: 1.5px solid #fff; border-radius: 2px; margin: -5px 0 0 -5px; }
-  .thumb { width: 150px; height: 150px; object-fit: contain; border-radius: 8px; background: repeating-conic-gradient(#bbb 0 25%, #eee 0 50%) 50% / 18px 18px; }
-  .track { position: relative; height: 34px; margin: 12px 8px 6px; background: var(--line); border-radius: 6px; cursor: pointer; touch-action: none; user-select: none; }
+  .thumb { width: 140px; height: 140px; object-fit: contain; border-radius: 10px; background: repeating-conic-gradient(#bbb 0 25%, #eee 0 50%) 50% / 18px 18px; }
+  .track { position: relative; height: 34px; margin: 12px 8px 6px; background: var(--line); border-radius: 8px; cursor: pointer; touch-action: none; user-select: none; }
   .track.audio { height: 48px; }
   .track canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .track .sel { position: absolute; top: 0; bottom: 0; background: rgba(0,168,132,.35); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); pointer-events: none; }
+  .track .sel { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); pointer-events: none; }
   .track .handle { position: absolute; top: -5px; bottom: -5px; width: 14px; margin-left: -7px; background: var(--accent); border-radius: 4px; cursor: ew-resize; }
   .track .handle::after { content: ""; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 4px; border-left: 1px solid rgba(255,255,255,.8); border-right: 1px solid rgba(255,255,255,.8); }
   .track .ph { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--fg); pointer-events: none; }
   .times { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 0 8px; }
   .trim { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 10px; align-items: center; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .seg button { border: none; padding: 5px 12px; background: var(--bg); color: var(--fg); font-size: 12.5px; }
   .seg button.on { background: var(--accent); color: var(--accent-fg); }
   .summary { background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 13px; }
-  table.grid { border-collapse: separate; border-spacing: 3px; margin: 6px 0; font-size: 11.5px; }
+  table.grid { border-collapse: separate; border-spacing: 3px; margin: 8px 0; font-size: 11.5px; }
   table.grid th { color: var(--muted); font-weight: 600; padding: 2px 4px; text-align: center; }
   table.grid th.side { text-align: right; }
   table.grid td button { width: 52px; padding: 5px 0; border-radius: 6px; border: 1px solid transparent; font-size: 11.5px; background: transparent; color: var(--no); }
@@ -80,9 +98,9 @@
   .status { font-size: 13px; margin: 6px 0 0; min-height: 18px; }
   .status.err { color: var(--err); font-weight: 600; }
   .result { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-  details { margin-top: 8px; }
-  summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
-  .logbox { max-height: 150px; overflow: auto; font: 11px/1.35 ui-monospace, Consolas, monospace; background: var(--bg); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; margin-top: 6px; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .logbox { max-height: 120px; overflow: auto; font: 10.5px/1.35 ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--line); padding: 6px; border-radius: 8px; white-space: pre-wrap; margin-top: 6px; }
   .logbox .e { color: var(--err); } .logbox .w { color: var(--warn); }
   `;
 
@@ -893,6 +911,7 @@
     function makeForm({ id, titleKey, descKey, sources, fmt, getBase, onShow, stop }) {
       const create = makeCreate({ fmt, getBase });
       let n = 0;
+      const stepTitles = [...sources.map((s) => s.titleKey), "sec.format", "sec.createSend"];
       const secs = sources.map((s) => section(++n, s.titleKey, ...s.body));
       const secFmt = section(++n, "sec.format", ...fmt.body);
       const secCreate = section(++n, "sec.createSend", ...create.body);
@@ -902,8 +921,17 @@
       const backBtn = tr(h("button", { class: "sec", onclick: () => go(step - 1) }), "textContent", "nav.back");
       const stepLbl = h("span", { class: "muted" });
       const nextBtn = tr(h("button", { class: "act", onclick: () => go(step + 1) }), "textContent", "nav.next");
-      const nav = h("div", { class: "step-nav" }, backBtn, stepLbl, nextBtn);
-      const el = h("div", { style: "display:none" }, tr(h("div", { class: "muted tabdesc" }), "textContent", descKey), ...steps, nav);
+      const closeWsBtn = tr(h("button", { class: "close", textContent: "×", onclick: () => close() }), "title", "app.close");
+      const wsHead = h("div", { class: "ws-head" },
+        h("div", null, tr(h("h3"), "textContent", titleKey), tr(h("div", { class: "muted tabdesc" }), "textContent", descKey)),
+        closeWsBtn);
+      const wsBody = h("div", { class: "ws-body" }, ...steps);
+      const wsFoot = h("div", { class: "ws-foot" }, backBtn, stepLbl, nextBtn);
+      const el = h("div", { class: "workspace", style: "display:none" }, wsHead, wsBody, wsFoot);
+      function canReach(idx) {
+        for (let i = 0; i < idx; i++) if (!stepReady[i]()) return false;
+        return true;
+      }
       function go(idx) {
         if (G.busy) return;
         const next = Math.max(0, Math.min(steps.length - 1, idx));
@@ -911,7 +939,7 @@
         form.refresh();
       }
       const form = {
-        id, titleKey, el, create, stop, go,
+        id, titleKey, stepTitles, el, create, stop, go, canReach,
         getStep: () => step,
         refresh() {
           steps.forEach((sec, i) => {
@@ -925,6 +953,7 @@
           nextBtn.disabled = G.busy || !stepReady[step]();
           fmt.refresh();
           create.refresh();
+          if (G.refreshStepper) G.refreshStepper();
         },
         show(on) { el.style.display = on ? "" : "none"; if (on) { create.loadMeta(); if (onShow) onShow(); } else stop(); },
       };
@@ -1141,6 +1170,17 @@
     const TAB_KEY = "waas-pestana";
     let active = Math.max(0, G.forms.findIndex((f) => f.id === store.get(TAB_KEY, "video")));
     const tabBtns = G.forms.map((f, i) => tr(h("button", { onclick: () => selectTab(i) }), "textContent", f.titleKey));
+    const stepperEl = h("div", { class: "stepper" });
+    G.refreshStepper = () => {
+      const f = G.forms[active];
+      const cur = f.getStep();
+      stepperEl.replaceChildren(...f.stepTitles.map((k, idx) => h("button", {
+        class: idx === cur ? "cur" : "",
+        disabled: G.busy || !f.canReach(idx),
+        onclick: () => f.go(idx),
+      }, h("span", { class: "dot" }, String(idx + 1)), h("span", null, T(k)))));
+    };
+    onLang(() => { if (G.refreshStepper) G.refreshStepper(); });
     function selectTab(i) {
       if (G.busy) return;
       active = i;
@@ -1153,19 +1193,19 @@
     G.refreshTabs = () => tabBtns.forEach((b, i) => { b.classList.toggle("on", i === active); b.disabled = G.busy && i !== active; });
 
     const logBox = h("div", { class: "logbox" });
-    const tools = h("details", null, tr(h("summary"), "textContent", "tools.summary"),
-      h("div", { class: "row" },
+    const tools = h("details", { class: "sb-tools" }, tr(h("summary"), "textContent", "tools.summary"),
+      h("div", { class: "row", style: "margin-top:8px" },
         tr(h("button", { class: "sec", onclick: () => WAAS.wa.diagnose().catch((e) => log("error", "diagnostico:error", e)) }), "textContent", "tools.diagnose"),
         tr(h("button", { class: "sec", onclick: () => saveLog().catch((e) => log("error", "registro:error", e)) }), "textContent", "tools.saveLog"),
         tr(h("button", { class: "sec", onclick: () => window.postMessage({ __waas: "openLog" }, location.origin) }), "textContent", "tools.openLog")),
       logBox);
 
-    const closeBtn = tr(h("button", { class: "close", textContent: "×" }), "title", "app.close");
-    const panel = h("div", { class: "panel" },
-      h("header", null, h("div", null, tr(h("h2"), "textContent", "app.title"), tr(h("div", { class: "muted" }), "textContent", "app.subtitle", () => ({ version: WAAS.VERSION }))),
-        h("div", { class: "hdr-r" }, closeBtn)),
+    const sidebar = h("aside", { class: "sidebar" },
+      h("div", { class: "brand" }, tr(h("h2"), "textContent", "app.title"), tr(h("div", { class: "muted" }), "textContent", "app.subtitle", () => ({ version: WAAS.VERSION }))),
       h("nav", { class: "tabs" }, tabBtns),
-      G.forms.map((f) => f.el), tools);
+      stepperEl,
+      tools);
+    const panel = h("div", { class: "panel" }, sidebar, G.forms.map((f) => f.el));
     const overlay = h("div", { class: "overlay", style: "display:none" }, panel);
     root.append(overlay);
 
@@ -1194,7 +1234,6 @@
       if (ev.source === window && ev.data && ev.data.__waas === "togglePanel") toggle();
     });
     WAAS.togglePanel = toggle;
-    closeBtn.addEventListener("click", close);
     overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
 
     selectTab(active);
