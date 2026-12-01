@@ -2,11 +2,11 @@
   <img src="icons/icon-128.png" alt="Audker logo" width="96" />
 </p>
 
-# Audker
+# Audker — WhatsApp Audio Sticker & WhatsApp Sticker with Audio Maker
 
-**Create WhatsApp stickers with sound locally in your browser.**
+**Create a WhatsApp Audio Sticker (WhatsApp Sticker with Audio) locally in your browser.**
 
-Audker is an unofficial Manifest V3 Chromium extension for **WhatsApp Web** (`https://web.whatsapp.com`) that converts videos, images, and animated GIFs/WebPs/APNGs with audio into WhatsApp-compatible sound stickers — **100% locally in your browser** with zero external servers.
+Audker is an unofficial Manifest V3 Chromium extension for **WhatsApp Web** (`https://web.whatsapp.com`) that lets you create and send a **WhatsApp sticker with audio** (from videos, images, or animated GIFs/WebPs/APNGs) — **100% locally in your browser** with zero external servers.
 
 - **Version:** `0.3`
 - **Author:** Kittyboy06
